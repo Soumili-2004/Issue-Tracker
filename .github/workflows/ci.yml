@@ -27,4 +27,4 @@ jobs:
 
       - name: Run pytest with coverage
         run: |
-          pytest --cov=app/services --cov-report=term-missing --cov-fail-under=80
+          python -m pytest --cov=app/services --cov-report=term-missing --cov-fail-under=80
