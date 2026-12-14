@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Mini Issue Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="/dashboard">Mini Issue Tracker</a>
+    <div class="nav-links">
+      {% if current_user %}
+        <a href="/dashboard">Dashboard</a>
+        <a href="/projects">Projects</a>
+        <a href="/issues">Issues</a>
+        <a href="/docs" target="_blank">API Docs</a>
+        <span class="user-pill">{{ current_user.full_name }} ({{ current_user.role }})</span>
+        <form class="inline-form" method="post" action="/logout">
+          <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+        </form>
+      {% else %}
+        <a href="/login">Login</a>
+        <a href="/register">Register</a>
+        <a href="/docs" target="_blank">API Docs</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container">
+    {% if error %}
+      <div class="alert-error">{{ error }}</div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

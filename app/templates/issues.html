@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Issues - Mini Issue Tracker{% endblock %}
+{% block content %}
+<h1>Issues</h1>
+
+<div class="card">
+  <h3>Filter &amp; Search</h3>
+  <form method="get" action="/issues">
+    <div class="filter-row">
+      <div>
+        <label for="q">Search</label>
+        <input id="q" name="q" type="text" value="{{ filters.q }}" placeholder="Key, title, desc..." />
+      </div>
+      <div>
+        <label for="filter_project">Project</label>
+        <select id="filter_project" name="project_id">
+          <option value="">All Projects</option>
+          {% for p in projects %}
+            <option value="{{ p.id }}" {% if filters.project_id == p.id %}selected{% endif %}>{{ p.key }} - {{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter_status">Status</label>
+        <select id="filter_status" name="status">
+          <option value="">All Statuses</option>
+          {% for s in statuses %}
+            <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter_priority">Priority</label>
+        <select id="filter_priority" name="priority">
+          <option value="">All Priorities</option>
+          {% for pr in priorities %}
+            <option value="{{ pr }}" {% if filters.priority == pr %}selected{% endif %}>{{ pr }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter_type">Type</label>
+        <select id="filter_type" name="type">
+          <option value="">All Types</option>
+          {% for t in types %}
+            <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter_assignee">Assignee</label>
+        <select id="filter_assignee" name="assignee_id">
+          <option value="">Anyone</option>
+          {% for u in users %}
+            <option value="{{ u.id }}" {% if filters.assignee_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="sort_by">Sort By</label>
+        <select id="sort_by" name="sort_by">
+          <option value="created_at" {% if filters.sort_by == "created_at" %}selected{% endif %}>Created</option>
+          <option value="updated_at" {% if filters.sort_by == "updated_at" %}selected{% endif %}>Updated</option>
+          <option value="due_date" {% if filters.sort_by == "due_date" %}selected{% endif %}>Due Date</option>
+          <option value="priority" {% if filters.sort_by == "priority" %}selected{% endif %}>Priority</option>
+          <option value="status" {% if filters.sort_by == "status" %}selected{% endif %}>Status</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn">Apply</button>
+        <a href="/issues" class="btn btn-secondary">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Issue List ({{ result.total }} total)</h3>
+  {% if result.items %}
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Assignee</th>
+          <th>Due</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for issue in result.items %}
+        <tr>
+          <td><a href="/issues/{{ issue.id }}"><strong>{{ issue.issue_key }}</strong></a></td>
+          <td><a href="/issues/{{ issue.id }}">{{ issue.title }}</a></td>
+          <td>{{ issue.type }}</td>
+          <td><span class="badge badge-priority-{{ issue.priority|lower }}">{{ issue.priority }}</span></td>
+          <td><span class="badge badge-status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span></td>
+          <td>{{ issue.assignee.full_name if issue.assignee else "Unassigned" }}</td>
+          <td>{{ issue.due_date or "-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span class="muted">Page {{ result.page }} of {{ result.total_pages }}</span>
+      <div>
+        {% if result.page > 1 %}
+          <a class="btn btn-secondary btn-sm" href="/issues?page={{ result.page - 1 }}&q={{ filters.q }}&status={{ filters.status }}&priority={{ filters.priority }}&type={{ filters.type }}">Previous</a>
+        {% endif %}
+        {% if result.page < result.total_pages %}
+          <a class="btn btn-secondary btn-sm" href="/issues?page={{ result.page + 1 }}&q={{ filters.q }}&status={{ filters.status }}&priority={{ filters.priority }}&type={{ filters.type }}">Next</a>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">No matching issues found.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Create New Issue</h3>
+  {% if projects %}
+  <form method="post" action="/issues">
+    <div class="grid-2">
+      <div>
+        <label for="project_id">Project</label>
+        <select id="project_id" name="project_id" required>
+          {% for p in projects %}
+            <option value="{{ p.id }}">{{ p.key }} - {{ p.name }}</option>
+          {% endfor %}
+        </select>
+
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" required minlength="3" />
+
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3"></textarea>
+      </div>
+      <div>
+        <label for="type">Type</label>
+        <select id="type" name="type">
+          {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority">
+          {% for pr in priorities %}
+            <option value="{{ pr }}" {% if pr == "Medium" %}selected{% endif %}>{{ pr }}</option>
+          {% endfor %}
+        </select>
+
+        <label for="assignee_id">Assignee</label>
+        <select id="assignee_id" name="assignee_id">
+          <option value="">Unassigned</option>
+          {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}
+        </select>
+
+        <label for="due_date">Due Date</label>
+        <input id="due_date" name="due_date" type="date" />
+      </div>
+    </div>
+    <button type="submit" class="btn">Create Issue</button>
+  </form>
+  {% else %}
+    <p class="muted">Please <a href="/projects">create a project</a> first before logging an issue.</p>
+  {% endif %}
+</div>
+{% endblock %}

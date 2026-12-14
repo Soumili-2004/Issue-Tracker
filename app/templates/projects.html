@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Projects - Mini Issue Tracker{% endblock %}
+{% block content %}
+<h1>Projects</h1>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Create Project</h3>
+    <form method="post" action="/projects">
+      <label for="key">Project Key (2-10 letters/digits)</label>
+      <input id="key" name="key" type="text" required maxlength="10" placeholder="e.g. CORE" />
+
+      <label for="name">Project Name</label>
+      <input id="name" name="name" type="text" required placeholder="e.g. Core Platform" />
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3"></textarea>
+
+      <button type="submit" class="btn">Create Project</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>All Projects ({{ projects | length }})</h3>
+    {% if projects %}
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Name</th><th>Description</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for project in projects %}
+          <tr>
+            <td><strong>{{ project.key }}</strong></td>
+            <td><a href="/issues?project_id={{ project.id }}">{{ project.name }}</a></td>
+            <td class="muted">{{ project.description or "-" }}</td>
+            <td>
+              {% if current_user.role == "Admin" %}
+              <form class="inline-form" method="post" action="/projects/{{ project.id }}/delete">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+              {% else %}
+              <span class="muted">Admin only</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No projects yet. Create one to start logging issues.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

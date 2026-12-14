@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status_code }} - Mini Issue Tracker{% endblock %}
+{% block content %}
+<div class="card auth-card">
+  <h2>Error {{ status_code }}</h2>
+  <p>{{ detail }}</p>
+  <a class="btn btn-secondary" href="/dashboard">Back to Dashboard</a>
+</div>
+{% endblock %}

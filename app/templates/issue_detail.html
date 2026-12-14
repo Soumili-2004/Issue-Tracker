@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.issue_key }} - Mini Issue Tracker{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+    <div>
+      <span class="muted">{{ issue.issue_key }} &bull; {{ issue.type }}</span>
+      <h1 style="margin-bottom:0.25rem;">{{ issue.title }}</h1>
+      <span class="badge badge-status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span>
+      <span class="badge badge-priority-{{ issue.priority|lower }}">{{ issue.priority }}</span>
+    </div>
+    <div>
+      {% if current_user.role == "Admin" or issue.reporter_id == current_user.id %}
+      <form class="inline-form" method="post" action="/issues/{{ issue.id }}/delete">
+        <button type="submit" class="btn btn-danger btn-sm">Delete Issue</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <p style="margin-top:1rem;">{{ issue.description or "No description provided." }}</p>
+  <p class="muted">
+    Reporter: <strong>{{ issue.reporter.full_name if issue.reporter else issue.reporter_id }}</strong> |
+    Assignee: <strong>{{ issue.assignee.full_name if issue.assignee else "Unassigned" }}</strong> |
+    Due: <strong>{{ issue.due_date or "None" }}</strong>
+  </p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Workflow Transition</h3>
+    <p class="muted">Current status: <strong>{{ issue.status }}</strong></p>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      {% for next_status in allowed_next_statuses %}
+      <form class="inline-form" method="post" action="/issues/{{ issue.id }}/status">
+        <input type="hidden" name="status" value="{{ next_status }}" />
+        <button type="submit" class="btn btn-sm">Move to {{ next_status }}</button>
+      </form>
+      {% endfor %}
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:1.25rem 0;" />
+
+    <h3>Edit Details</h3>
+    <form method="post" action="/issues/{{ issue.id }}/edit">
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" value="{{ issue.title }}" required />
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description" rows="3">{{ issue.description or "" }}</textarea>
+
+      <label for="type">Type</label>
+      <select id="type" name="type">
+        {% for t in types %}
+          <option value="{{ t }}" {% if issue.type == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="priority">Priority</label>
+      <select id="priority" name="priority">
+        {% for pr in priorities %}
+          <option value="{{ pr }}" {% if issue.priority == pr %}selected{% endif %}>{{ pr }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="assignee_id">Assignee</label>
+      <select id="assignee_id" name="assignee_id">
+        <option value="">Unassigned</option>
+        {% for u in users %}
+          <option value="{{ u.id }}" {% if issue.assignee_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="due_date">Due Date</label>
+      <input id="due_date" name="due_date" type="date" value="{{ issue.due_date or '' }}" />
+
+      <button type="submit" class="btn">Save Changes</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Comments ({{ comments | length }})</h3>
+      {% if comments %}
+        {% for c in comments %}
+        <div style="border-bottom:1px solid var(--border); padding:0.5rem 0;">
+          <strong>{{ c.author.full_name if c.author else c.author_id }}</strong>
+          <span class="muted">&bull; {{ c.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+          <p style="margin:0.25rem 0 0;">{{ c.body }}</p>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No comments yet.</p>
+      {% endif %}
+
+      <form method="post" action="/issues/{{ issue.id }}/comments" style="margin-top:1rem;">
+        <label for="body">Add Comment</label>
+        <textarea id="body" name="body" rows="2" required placeholder="Write a comment..."></textarea>
+        <button type="submit" class="btn btn-sm">Post Comment</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Activity Log</h3>
+      {% if activities %}
+        {% for act in activities %}
+        <div class="timeline-item">
+          <div>
+            <strong>{{ act.actor.full_name if act.actor else act.actor_id }}</strong>
+            <span>{{ act.action }}</span>
+            {% if act.field_name %}
+              <strong>{{ act.field_name }}</strong>
+              {% if act.old_value or act.new_value %}
+                ({{ act.old_value or "none" }} &rarr; {{ act.new_value or "none" }})
+              {% endif %}
+            {% elif act.new_value %}
+              ({{ act.new_value }})
+            {% endif %}
+          </div>
+          <div class="muted">{{ act.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No activity recorded.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    container_name: mini-issue-tracker
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      - DATABASE_URL=sqlite:///./data/issue_tracker.db
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production-use-at-least-32-chars-random-string}
+    volumes:
+      - tracker_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  tracker_data:
